@@ -49,13 +49,28 @@ graph generate_adjacency_matrix(graph& adjacency_list) {
     for (int i = 1; i <= vertices; i++) {
         cout << endl;
         for (int j = 1; j <= vertices; j++) {
-            cout << adj_matrix[i][j] << " ";
+            cout << adj_matrix[i][j] << " \t";
         }
     }
     cout << endl;
     cout<< "---------------------------------------------" << endl;
 
     return adj_matrix;
+}
+
+graph generate_cycles_list(graph& adjacency_matrix) {
+    int vertices = adjacency_matrix.size() - 1;
+    graph cycle_list(vertices + 1);
+    
+
+    for (int i = 1; i <= vertices; i++) {
+        for (int j = 1; j <= vertices; j++) {
+            if (adjacency_matrix[i][j] == 1 && adjacency_matrix[j][i] == 1) {
+                cycle_list[i].push_back(j);
+            }
+        }
+    }
+    return cycle_list;
 }
 
 graph  generate_graph_matrix(graph& adjacency_list) {
@@ -65,15 +80,74 @@ graph  generate_graph_matrix(graph& adjacency_list) {
     graph predecessors_list = generate_predecessors(succesor_list);
     graph adjacency_matrix = generate_adjacency_matrix(succesor_list);
     graph non_incident_list = generate_non_incident_list(adjacency_matrix);
+    graph cycle_list = generate_cycles_list(adjacency_matrix);
 
-    graph graph_matrix(vertices + 5, vector<int>(vertices + 5, 0));
+    graph graph_matrix(vertices + 1, vector<int>(vertices + 5, 0));
     
-    for (int i = 0; i < succesor_list.size(); i++) {
+    //wypelnianie succesor
+
+    for (int i = 1; i <= vertices; i++) {
+        if (succesor_list.empty()) {
+            graph_matrix[i][vertices + 1] = 0;
+        }
+        else {
+            graph_matrix[i][vertices + 1] = succesor_list[i][0];
+            for (size_t j = 0; j < succesor_list[i].size(); j++) {
+                int current = succesor_list[i][j];
+
+                int next_val = (j + 1 < succesor_list[i].size()) ? succesor_list[i][j + 1] : current;
+                graph_matrix[i][current] = next_val;
+            }
+        }
+        if (predecessors_list[i].empty()) {
+            graph_matrix[i][vertices + 2] = 0;
+        }
+        else {
+            graph_matrix[i][vertices + 2] = predecessors_list[i][0];
+            for (size_t k = 0; k < predecessors_list[i].size(); k++) {
+                int current = predecessors_list[i][k];
+                int next_val = (k + 1 < predecessors_list[i].size()) ? predecessors_list[i][k + 1] : current;
+
+                graph_matrix[i][current] = next_val + vertices;
+            }
+        }
+        if (non_incident_list[i].empty()) {
+            graph_matrix[i][vertices + 3] = 0;
+        }
+        else {
+            graph_matrix[i][vertices + 3] = non_incident_list[i][0];
+            for (size_t k = 0; k < non_incident_list[i].size(); k++) {
+                int current = non_incident_list[i][k];
+                int next_val = (k + 1 < non_incident_list[i].size()) ? non_incident_list[i][k + 1] : current;
+
+                graph_matrix[i][current] = -next_val;
+            }
+        }
+        if (cycle_list[i].empty()) {
+            graph_matrix[i][vertices + 4] = 0;
+        }
+        else {
+            graph_matrix[i][vertices + 4] = cycle_list[i][0];
+            for (size_t k = 0; k < cycle_list[i].size(); k++) {
+                int current = cycle_list[i][k];
+                int next_val = (k + 1 < cycle_list[i].size()) ? cycle_list[i][k + 1] : current;
+
+                graph_matrix[i][current] = next_val + (2 * vertices);
+            }
+        }
+
+
+    }
+
+    for (int i = 1; i <= vertices; i++) {
         cout << endl;
-        for (int j = 0; j < succesor_list[i].size(); j++) {
-            cout << succesor_list[i][j]<< " ";
+        for (int j = 1; j <= vertices + 4; j++) {
+            cout << graph_matrix[i][j] << " \t ";
         }
     }
+
+
+    
     
 
  
