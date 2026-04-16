@@ -2,7 +2,7 @@
 #include <string>
 #include <fstream>
 #include <vector>
-
+#include <queue>
 using namespace std;
 using graph = vector<vector<int>>;
 
@@ -87,7 +87,7 @@ graph  generate_graph_matrix(graph& adjacency_list) {
     //wypelnianie succesor
 
     for (int i = 1; i <= vertices; i++) {
-        if (succesor_list.empty()) {
+        if (succesor_list[i].empty()) {
             graph_matrix[i][vertices + 1] = 0;
         }
         else {
@@ -149,13 +149,216 @@ graph  generate_graph_matrix(graph& adjacency_list) {
 
     
     
-
- 
+    cout << endl;
+    cout << "-------------------------------------------------------------------" << endl;
 
     return graph_matrix;
 }
 
 
+bool dfs_adj_matrix(int u, graph& adj_matrix, vector<int>& state, vector<int>& result) {
+    // 0 - Nieodwiedzony, 1- w trakcie odwiedzania, 2- odwiedzony
+    state[u] = 1;
+    int V = adj_matrix.size() -1;
+
+    for (int v = 1; v <= V; v++) {
+        if (adj_matrix[u][v] == 1) {
+            if (state[v] == 1) {
+                return false; //sprawdzanie cyklu
+            }
+            if (state[v] == 0) {
+                if (!dfs_adj_matrix(v, adj_matrix, state, result)) {
+                    return false; 
+                }
+            }
+        }
+    }
+    state[u] = 2;
+    result.push_back(u);
+    return true;
+}
+
+vector<int> topological_sort_adj(graph& adj_matrix) {
+    int V = adj_matrix.size() - 1;
+    vector<int> state(V + 1, 0);
+    vector<int> result;
+
+    for (int i = 1; i <= V; i++) {
+        if (state[i] == 0) {
+            if (!dfs_adj_matrix(i, adj_matrix, state, result)) {
+                cerr << "Error: The Graph has a cycle";
+                return {};
+            }
+        }
+    }
+    reverse(result.begin(), result.end());
+    cout << "DFS Topological Sort (adj matrix)" << endl;
+    for (int i = 0; i < result.size(); i++) {
+        cout << result[i] << "\t";
+    }
+    cout << endl;
+    return result;
+
+}
+
+
+bool dfs_graph_matrix(int u, graph& graph_matrix, vector<int>& state, vector<int>& result) {
+    state[u] = 1;
+    int V = graph_matrix.size() - 1;
+    int current_neighbor = graph_matrix[u][V + 1];
+
+    if (current_neighbor != 0) {
+        while (true) {
+            int v = current_neighbor;
+
+            if (state[v] == 1) {
+                return false; //znaleziono cykl
+            }
+            if (state[v] == 0) {
+                if (!dfs_graph_matrix(v, graph_matrix, state, result)) {
+                    return false;
+                }
+            }
+            int next_neighbor = graph_matrix[u][v];
+            if (next_neighbor == v) {
+                break;
+            }
+            current_neighbor = next_neighbor;
+        }
+
+    }
+    state[u] = 2;
+    result.push_back(u);
+    return true;
+
+}
+
+vector<int> topological_sort_graph_matrix(graph& graph_matrix) {
+    int V = graph_matrix.size()-1;
+    vector<int> state(V + 1, 0);
+    vector<int> result;
+
+    for (int i = 1; i <= V; i++) {
+        if (state[i] == 0) {
+            if (!dfs_graph_matrix(i, graph_matrix, state, result)) {
+                cerr << "Error: The Graph has a cycle";
+                return {};
+            }
+        }
+    }
+    reverse(result.begin(), result.end());
+    cout << "DFS Topological Sort (graph matrix)" << endl;
+    for (int i = 0; i < result.size(); i++) {
+        cout << result[i] << "\t";
+    }
+    cout << endl;
+    return result;
+}
+
+vector<int> kahn_sort_adj_matrix(graph& adj_matrix) {
+    int V = adj_matrix.size() - 1;
+    vector<int> indegree(V + 1, 0);
+    vector<int> result;
+
+    for (int i =1; i <= V; i++) {
+        for (int j = 1; j <= V; j++) {
+            if (adj_matrix[i][j] == 1) {
+                indegree[j]++;
+            }
+        }
+    }
+    queue<int> q;
+    for (int i = 1; i <= V; i++) {
+        if (indegree[i] == 0) {
+            q.push(i);
+        }
+    }
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        result.push_back(u);
+        //szukanie nastepnikow i obnizanie poziomow
+        for (int v = 1; v <= V; v++) {
+            if (adj_matrix[u][v]==1) {
+                indegree[v]--;
+                if (indegree[v] == 0) {
+                    q.push(v);
+                }
+            }
+        }
+    }
+    if (result.size() != V) {
+        cerr << "The Graph has a cycle (Khan algorithm, adj matrix)";
+        return {};
+    }
+
+    cout << "Kahn Topological Sort (Adj Matrix) "<<endl;
+    for (int v : result) cout << v << "\t";
+    cout << endl;
+    
+    return result;
+    
+
+}
+
+vector<int> kahn_sort_graph_matrix(graph& graph_matrix) {
+    int V = graph_matrix.size() - 1;
+    vector<int> indeegree(V + 1, 0);
+    vector<int> result;
+    //wykorzystanie LN
+    for (int i = 1; i <= V; i++) {
+        int curr_neigh = graph_matrix[i][V + 1];
+
+        if (curr_neigh != 0) {
+            while (true) {
+                int v = curr_neigh;
+                indeegree[v]++;
+                
+                int next_neigh = graph_matrix[i][v];
+                if (next_neigh == v) break; //koniec łancuhca
+                curr_neigh = next_neigh;
+            }
+        }
+    }
+    queue<int> q;
+    for (int i = 1; i <= V; i++) {
+        if (indeegree[i] == 0) {
+            q.push(i);
+        }
+    }
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        result.push_back(u);
+
+        int curr_neigh = graph_matrix[u][V + 1];
+        if (curr_neigh != 0) {
+            while (true) {
+                int v = curr_neigh;
+
+                indeegree[v]--;
+                if (indeegree[v] == 0) {
+                    q.push(v);
+                }
+                int next_neigh = graph_matrix[u][v];
+                if (next_neigh == v) break;
+                curr_neigh = next_neigh;
+            }
+        }
+
+    }
+    if (result.size() != V) {
+        cerr << "The Graph has a cycle (Khan algorithm, graph matrix)" << endl;
+        return {};
+    }
+
+    cout << "Kahn Topological Sort (graph Matrix) "<<endl;
+    for (int v : result) cout << v << "\t";
+    cout << endl;
+
+    return result;
+}
 
 
 graph data_handling(string file_name) {
@@ -202,9 +405,15 @@ graph data_handling(string file_name) {
 }
 
 int main()
-{
-    graph adjancency_list = data_handling("grafy.txt");
+{   
     
-    generate_graph_matrix(adjancency_list);
+    graph adjancency_list = data_handling("grafy.txt");
+    graph adj_matrix = generate_adjacency_matrix(adjancency_list);
+    graph graph_matrix =generate_graph_matrix(adjancency_list);
+
+    topological_sort_adj(adj_matrix);
+    topological_sort_graph_matrix(graph_matrix);
+    kahn_sort_adj_matrix(adj_matrix);
+    kahn_sort_graph_matrix(graph_matrix);
 }
 
